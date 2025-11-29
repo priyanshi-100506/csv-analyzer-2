@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Insightful CSV Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/papaparse@latest/papaparse.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        :root { --primary: #4f46e5; --primary-dark: #4338ca; --dark: #1f2937; --gray: #6b7280; }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#ffffff;color:var(--dark);line-height:1.6;overflow-x:hidden}
+        .container{max-width:1200px;margin:0 auto;padding:0 1.5rem}
+        header{text-align:center;padding:5rem 0 3rem;position:relative}
+        header h1{font-size:3.5rem;font-weight:800;color:var(--dark);margin-bottom:1.5rem;letter-spacing:-0.02em}
+        header p{color:var(--gray);font-size:1.25rem;max-width:700px;margin:0 auto;font-weight:400}
+        .main-content{display:flex;flex-direction:column;gap:3rem;margin-bottom:5rem}
+        .upload-section{background:linear-gradient(to bottom right,#f8fafc,#f1f5f9);border-radius:1.5rem;padding:3rem;box-shadow:0 10px 25px -5px rgba(0,0,0,0.05);border:1px solid rgba(226,232,240,0.8)}
+        .section-title{font-size:1.5rem;font-weight:700;color:var(--dark);margin-bottom:1.5rem;display:flex;align-items:center}
+        .file-upload-area{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:300px;border-radius:1rem;background:#ffffff;border:2px dashed #cbd5e1;cursor:pointer;transition:all .3s ease;overflow:hidden}
+        .file-upload-area.dragover{border-color:var(--primary);background:#eff6ff;transform:scale(1.01)}
+        .file-upload-icon{font-size:3rem;color:var(--primary);margin-bottom:1.5rem}
+        .file-upload-text{font-size:1.25rem;font-weight:600;color:var(--dark);margin-bottom:.5rem;text-align:center}
+        .file-upload-subtext{color:var(--gray);font-size:1rem;text-align:center;margin-bottom:1.5rem}
+        .file-input-button{display:inline-flex;align-items:center;justify-content:center;background:var(--primary);color:white;font-weight:600;padding:.75rem 1.5rem;border-radius:.5rem;cursor:pointer;transition:all .3s ease;border:none;font-size:1rem}
+        .file-input-button:hover{background:var(--primary-dark)}
+        .file-info{display:none;margin-top:1.5rem;padding:1rem;background:#f0fdf4;border-radius:.5rem;color:#047857;font-weight:500;align-items:center}
+        .file-info.active{display:flex}
+        .analyze-button-container{display:flex;justify-content:center;margin-top:1rem}
+        .btn{display:inline-flex;align-items:center;justify-content:center;font-weight:600;text-align:center;white-space:nowrap;vertical-align:middle;user-select:none;border:none;padding:.875rem 2rem;font-size:1rem;line-height:1.5;border-radius:.5rem;transition:all .3s ease;cursor:pointer}
+        .btn-primary{background:var(--primary);color:white;box-shadow:0 4px 6px -1px rgba(79,70,229,.2)}
+        .loader{display:none;width:50px;height:50px;border:5px solid #f3f3f3;border-top:5px solid var(--primary);border-radius:50%;animation:spin 1s linear infinite;margin:2rem auto}
+        @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+        .results-section{display:none;animation:fadeIn .5s ease}
+        .results-section.active{display:block}
+        .results-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:3rem}
+        .result-card{background:#ffffff;border-radius:1rem;padding:2rem;box-shadow:0 4px 6px -1px rgba(0,0,0,.05);border:1px solid rgba(226,232,240,.8)}
+        .chart-container{background:#ffffff;border-radius:1rem;padding:2rem;box-shadow:0 4px 6px -1px rgba(0,0,0,.05);border:1px solid rgba(226,232,240,.8);height:400px;position:relative}
+        @media (max-width:768px){header h1{font-size:2.5rem}.results-grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Insightful CSV Analyzer</h1>
+            <p>Transform your data into actionable insights with AI-powered analysis</p>
+        </header>
+
+        <main class="main-content">
+            <div class="features" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2rem;margin:4rem 0;">
+                <div class="feature-card result-card">
+                    <div style="font-size:2.5rem;color:var(--primary);margin-bottom:1rem"><i class="fas fa-robot"></i></div>
+                    <div style="font-weight:700;font-size:1.25rem">AI Analysis</div>
+                    <div style="color:var(--gray)">Advanced algorithms interpret your data and provide meaningful insights</div>
+                </div>
+                <div class="feature-card result-card">
+                    <div style="font-size:2.5rem;color:var(--primary);margin-bottom:1rem"><i class="fas fa-chart-pie"></i></div>
+                    <div style="font-weight:700;font-size:1.25rem">Visualizations</div>
+                    <div style="color:var(--gray)">Beautiful charts that transform complex data into easy-to-understand visuals</div>
+                </div>
+                <div class="feature-card result-card">
+                    <div style="font-size:2.5rem;color:var(--primary);margin-bottom:1rem"><i class="fas fa-lightbulb"></i></div>
+                    <div style="font-weight:700;font-size:1.25rem">Key Insights</div>
+                    <div style="color:var(--gray)">Discover hidden patterns and trends in your data with intelligent analysis</div>
+                </div>
+            </div>
+
+            <section class="upload-section">
+                <h2 class="section-title">
+                    <i class="fas fa-upload"></i>
+                    Upload Your CSV File
+                </h2>
+
+                <div class="file-upload-container">
+                    <div class="file-upload-area" id="file-upload-area" aria-label="Upload area">
+                        <i class="fas fa-cloud-upload-alt file-upload-icon"></i>
+                        <p class="file-upload-text">Drag & drop your CSV file here</p>
+                        <p class="file-upload-subtext">or click to browse files</p>
+                        <button class="file-input-button" id="file-input-button">
+                            <i class="fas fa-folder-open"></i>
+                            Choose File
+                        </button>
+                        <input id="csv-upload" type="file" class="hidden" accept=".csv" />
+                    </div>
+                    <div class="file-info" id="file-info">
+                        <i class="fas fa-check-circle"></i>
+                        <span id="file-name"></span>
+                    </div>
+                </div>
+
+                <div class="analyze-button-container">
+                    <button id="analyze-btn" class="btn btn-primary" disabled>
+                        <i class="fas fa-chart-line"></i>
+                        Analyze Data
+                    </button>
+                </div>
+
+                <div class="loader" id="loader"></div>
+            </section>
+
+            <section id="results-section" class="results-section" aria-live="polite">
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3 style="display:flex;align-items:center"><i class="fas fa-info-circle" style="margin-right:.75rem;color:var(--primary)"></i> Summary</h3>
+                        <div id="summary-content"></div>
+                    </div>
+                    <div class="result-card">
+                        <h3 style="display:flex;align-items:center"><i class="fas fa-lightbulb" style="margin-right:.75rem;color:var(--primary)"></i> Key Insights</h3>
+                        <div id="insights-content"></div>
+                    </div>
+                    <div class="result-card">
+                        <h3 style="display:flex;align-items:center"><i class="fas fa-clipboard-list" style="margin-right:.75rem;color:var(--primary)"></i> Recommendations</h3>
+                        <div id="recommendations-content"></div>
+                    </div>
+                    <div class="result-card">
+                        <h3 style="display:flex;align-items:center"><i class="fas fa-chart-bar" style="margin-right:.75rem;color:var(--primary)"></i> Data Statistics</h3>
+                        <div id="statistics-content"></div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="data-chart"></canvas>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
